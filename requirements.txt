@@ -1,0 +1,8 @@
+datasets
+pandas
+numpy
+matplotlib
+seaborn
+wordcloud
+ipykernel
+

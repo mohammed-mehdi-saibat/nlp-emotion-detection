@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Local datasets
+data/raw/*
+data/processed/*
+
+# Environment variables
+.env
+
+# IDE settings
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
