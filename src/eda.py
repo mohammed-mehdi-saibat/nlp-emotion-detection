@@ -2,6 +2,9 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import math
+import re
+from collections import Counter
+from wordcloud import WordCloud, STOPWORDS
 
 
 def get_dimensions(df: pd.DataFrame) -> dict[str, int]:
@@ -173,3 +176,159 @@ def get_recommended_max_length(
     lengths = get_text_lengths(df)["word_count"]
 
     return math.ceil(lengths.quantile(percentile))
+
+def extract_words(text: str) -> list[str]:
+    """Extract English words for exploratory analysis."""
+    return re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower())
+
+def get_word_frequencies(
+    df: pd.DataFrame,
+    remove_stopwords: bool = False
+) -> pd.Series:
+    """Calculate word frequencies across a corpus."""
+    counter = Counter()
+
+    stopwords = set(STOPWORDS) - {
+        "not", "no", "never", "nor"
+    }
+
+    for text in df["text"].dropna():
+        words = extract_words(text)
+
+        if remove_stopwords:
+            words = [
+                word for word in words
+                if word not in stopwords
+            ]
+
+        counter.update(words)
+
+    return pd.Series(
+        dict(counter),
+        dtype="int64"
+    ).sort_values(ascending=False)
+
+def plot_word_frequencies(
+    frequencies: pd.Series,
+    top_n: int = 20,
+    title: str = "Most Frequent Words"
+):
+    """Visualize the most frequent words."""
+    top_words = frequencies.head(top_n)
+
+    fig, ax = plt.subplots(figsize=(10, 7))
+
+    sns.barplot(
+        x=top_words.values,
+        y=top_words.index,
+        ax=ax
+    )
+
+    ax.set_title(title)
+    ax.set_xlabel("Frequency")
+    ax.set_ylabel("Word")
+
+    fig.tight_layout()
+
+    return fig
+
+def get_word_frequencies_by_emotion(
+    df: pd.DataFrame,
+    label_names: list[str],
+    remove_stopwords: bool = True
+) -> dict[str, pd.Series]:
+    """Calculate word frequencies for each emotion."""
+    return {
+        label_names[label]: get_word_frequencies(
+            group,
+            remove_stopwords=remove_stopwords
+        )
+        for label, group in df.groupby("label")
+    }
+
+def plot_emotion_wordclouds(
+    emotion_frequencies: dict[str, pd.Series]
+):
+    """Generate one word cloud for each emotion."""
+    fig, axes = plt.subplots(2, 3, figsize=(18, 10))
+
+    for ax, (emotion, frequencies) in zip(
+        axes.flat,
+        emotion_frequencies.items()
+    ):
+        cloud = WordCloud(
+            width=800,
+            height=400,
+            background_color="white",
+            max_words=100,
+            random_state=42
+        ).generate_from_frequencies(
+            frequencies.to_dict()
+        )
+
+        ax.imshow(cloud, interpolation="bilinear")
+        ax.set_title(emotion.capitalize())
+        ax.axis("off")
+
+    fig.tight_layout()
+
+    return fig
+
+def get_document_frequencies(
+    df: pd.DataFrame
+) -> Counter:
+    """Count how many messages contain each word."""
+    counter = Counter()
+
+    for text in df["text"].dropna():
+        unique_words = set(extract_words(text))
+        counter.update(unique_words)
+
+    return counter
+
+def get_associated_words(
+    df: pd.DataFrame,
+    label: int,
+    min_count: int = 10,
+    top_n: int = 15
+) -> pd.DataFrame:
+    """Identify words strongly associated with an emotion."""
+    target = df[df["label"] == label]
+    others = df[df["label"] != label]
+
+    target_freq = get_document_frequencies(target)
+    other_freq = get_document_frequencies(others)
+
+    records = []
+
+    for word, count in target_freq.items():
+        if count < min_count:
+            continue
+
+        p_target = (count + 1) / (len(target) + 2)
+
+        p_other = (
+            other_freq.get(word, 0) + 1
+        ) / (len(others) + 2)
+
+        score = math.log2(p_target / p_other)
+
+        records.append({
+            "word": word,
+            "target_count": count,
+            "other_count": other_freq.get(word, 0),
+            "association_score": score
+        })
+
+    return pd.DataFrame(
+        records,
+        columns=[
+            "word",
+            "target_count",
+            "other_count",
+            "association_score"
+        ]
+    ).sort_values(
+        "association_score",
+        ascending=False
+    ).head(top_n)
