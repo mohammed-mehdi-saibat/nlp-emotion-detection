@@ -1,4 +1,7 @@
 import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import math
 
 
 def get_dimensions(df: pd.DataFrame) -> dict[str, int]:
@@ -64,3 +67,109 @@ def get_data_quality_report(
         })
 
     return pd.DataFrame(records).set_index("split")
+
+def get_class_distribution(df: pd.DataFrame) -> pd.DataFrame:
+    """Return the count and percentage of each class."""
+    return pd.DataFrame({
+        "count": df["label"].value_counts(),
+        "percentage": df["label"].value_counts(normalize=True) * 100
+    }).sort_index()
+
+def plot_class_distribution(
+    df: pd.DataFrame,
+    label_names: list[str]
+):
+    """Visualize the number of observations per emotion."""
+    distribution = get_class_distribution(df)
+
+    emotions = [
+        label_names[label]
+        for label in distribution.index
+    ]
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    sns.barplot(
+        x=emotions,
+        y=distribution["count"].values,
+        ax=ax
+    )
+
+    ax.set_title("Emotion Class Distribution")
+    ax.set_xlabel("Emotion")
+    ax.set_ylabel("Number of messages")
+
+    fig.tight_layout()
+
+    return fig
+
+def get_imbalance_ratio(df: pd.DataFrame) -> float:
+    """Calculate the majority-to-minority class ratio."""
+    counts = df["label"].value_counts()
+
+    return float(counts.max() / counts.min())
+
+def compare_class_distributions(
+    dataframes: dict[str, pd.DataFrame]
+) -> pd.DataFrame:
+    """Compare class percentages across dataset splits."""
+    distributions = {
+        split_name: get_class_distribution(df)["percentage"]
+        for split_name, df in dataframes.items()
+    }
+
+    return pd.DataFrame(distributions).fillna(0)
+
+def get_text_lengths(df: pd.DataFrame) -> pd.DataFrame:
+    """Calculate message lengths in words and characters."""
+    return pd.DataFrame({
+        "word_count": df["text"].str.split().str.len(),
+        "character_count": df["text"].str.len()
+    })
+
+def get_length_statistics(df: pd.DataFrame) -> pd.DataFrame:
+    """Return descriptive statistics for message lengths."""
+    lengths = get_text_lengths(df)
+
+    return lengths.describe(
+        percentiles=[0.25, 0.5, 0.75, 0.9, 0.95, 0.99]
+    )
+
+def plot_text_lengths(df: pd.DataFrame):
+    """Visualize word and character length distributions."""
+    lengths = get_text_lengths(df)
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+    sns.histplot(
+        data=lengths,
+        x="word_count",
+        bins=30,
+        kde=True,
+        ax=axes[0]
+    )
+
+    axes[0].set_title("Distribution of Word Counts")
+
+    sns.histplot(
+        data=lengths,
+        x="character_count",
+        bins=30,
+        kde=True,
+        ax=axes[1]
+    )
+
+    axes[1].set_title("Distribution of Character Counts")
+
+    fig.tight_layout()
+
+    return fig
+
+def get_recommended_max_length(
+    df: pd.DataFrame,
+    percentile: float = 0.95
+) -> int:
+    """Estimate a candidate sequence length from word counts."""
+    lengths = get_text_lengths(df)["word_count"]
+
+    return math.ceil(lengths.quantile(percentile))
