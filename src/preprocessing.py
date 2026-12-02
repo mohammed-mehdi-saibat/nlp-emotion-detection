@@ -1,6 +1,10 @@
 import re
 import pandas as pd
 from itertools import combinations
+import math
+import numpy as np
+import tensorflow as tf
+from keras.layers import TextVectorization
 
 
 
@@ -250,3 +254,174 @@ def validate_cleaned_splits(
         })
 
     return pd.DataFrame(records)
+
+def determine_max_length(
+    texts: pd.Series,
+    percentile: float = 0.95
+) -> int:
+    """Determine sequence length from training texts."""
+
+    lengths = texts.str.split().str.len()
+
+    return math.ceil(lengths.quantile(percentile))
+
+def tokenize_sentences(
+    texts: pd.Series
+) -> list[list[str]]:
+    """Convert normalized messages into lists of words."""
+
+    return [
+        text.split()
+        for text in texts
+    ]
+
+def build_vectorizer(
+    train_texts: pd.Series,
+    max_length: int,
+    max_tokens: int | None = None
+) -> TextVectorization:
+    """Build a vectorizer adapted on training texts."""
+
+    vectorizer = TextVectorization(
+        max_tokens=max_tokens,
+        standardize=None,
+        split="whitespace",
+        output_mode="int",
+        output_sequence_length=max_length
+    )
+
+    dataset = tf.data.Dataset.from_tensor_slices(
+        train_texts.tolist()
+    ).batch(256)
+
+    vectorizer.adapt(dataset)
+
+    return vectorizer
+
+def get_vocabulary_report(
+    vectorizer: TextVectorization
+) -> pd.DataFrame:
+    """Return tokens and their corresponding IDs."""
+
+    vocabulary = vectorizer.get_vocabulary()
+
+    return pd.DataFrame({
+        "token_id": range(len(vocabulary)),
+        "token": vocabulary
+    })
+
+def encode_texts(
+    texts: pd.Series,
+    vectorizer: TextVectorization
+) -> np.ndarray:
+    """Convert texts into padded integer sequences."""
+
+    text_tensor = tf.constant(
+        texts.tolist(),
+        dtype=tf.string
+    )
+
+    sequences = vectorizer(text_tensor)
+
+    return sequences.numpy().astype(np.int32)
+
+def encode_dataset(
+    df: pd.DataFrame,
+    vectorizer: TextVectorization
+) -> tuple[np.ndarray, np.ndarray]:
+    """Encode features and extract integer labels."""
+
+    X = encode_texts(
+        df["normalized_text"],
+        vectorizer
+    )
+
+    y = df["label"].to_numpy(dtype=np.int32)
+
+    return X, y
+
+def get_oov_rate(
+    sequences: np.ndarray
+) -> float:
+    """Calculate OOV percentage, excluding padding."""
+
+    total_tokens = np.count_nonzero(sequences)
+
+    unknown_tokens = np.count_nonzero(
+        sequences == 1
+    )
+
+    if total_tokens == 0:
+        return 0.0
+
+    return float(
+        unknown_tokens / total_tokens * 100
+    )
+
+def get_sequence_report(
+    texts: pd.Series,
+    sequences: np.ndarray
+) -> dict[str, float | int]:
+    """Summarize padding, truncation and OOV rates."""
+
+    original_lengths = texts.str.split().str.len()
+
+    max_length = sequences.shape[1]
+
+    truncated = original_lengths > max_length
+
+    return {
+        "samples": len(texts),
+        "max_length": max_length,
+        "truncated_messages": int(truncated.sum()),
+        "truncation_rate": float(
+            truncated.mean() * 100
+        ),
+        "padding_rate": float(
+            (sequences == 0).mean() * 100
+        ),
+        "oov_rate": get_oov_rate(sequences)
+    }
+
+def validate_encoded_dataset(
+    X: np.ndarray,
+    y: np.ndarray,
+    max_length: int,
+    vocab_size: int,
+    num_classes: int = 6
+) -> dict[str, bool]:
+    """Validate numerical sequences and labels."""
+
+    correct_dimensions = (
+        X.ndim == 2
+        and X.shape[1] == max_length
+    )
+
+    return {
+        "matching_samples": X.shape[0] == len(y),
+
+        "correct_dimensions": correct_dimensions,
+
+        "correct_label_dimensions": y.ndim == 1,
+
+        "integer_inputs": bool(
+            np.issubdtype(X.dtype, np.integer)
+        ),
+
+        "valid_token_ids": bool(
+            ((X >= 0) & (X < vocab_size)).all()
+        ),
+
+        "integer_labels": bool(
+            np.issubdtype(y.dtype, np.integer)
+        ),
+
+        "valid_labels": bool(
+            ((y >= 0) & (y < num_classes)).all()
+        ),
+
+        "no_empty_sequences": (
+            correct_dimensions
+            and bool((X != 0).any(axis=1).all())
+        )
+    }
