@@ -1,9 +1,11 @@
-# Virtual environment
+# Virtual environments
 .venv/
+venv/
 
 # Python cache
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Jupyter checkpoints
 .ipynb_checkpoints/
@@ -12,11 +14,25 @@ __pycache__/
 data/raw/*
 data/processed/*
 
+# Generated preprocessing artifacts
+artifacts/config/preprocessing.json
+artifacts/config/manifest.json
+artifacts/tokenizer/vocabulary.json
+
+# Generated model artifacts
+artifacts/models/*
+artifacts/embeddings/*
+
+# Local release archives
+preprocessing-release*.zip
+
 # Environment variables
 .env
+.env.*
 
 # IDE settings
 .vscode/
+.idea/
 
 # Operating system
 .DS_Store
