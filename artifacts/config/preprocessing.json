@@ -1,0 +1,44 @@
+{
+    "dataset": "dair-ai/emotion",
+    "dataset_config": "split",
+    "max_length": 41,
+    "vocab_size": 15179,
+    "num_classes": 6,
+    "padding_id": 0,
+    "oov_id": 1,
+    "label_names": [
+        "sadness",
+        "joy",
+        "love",
+        "anger",
+        "fear",
+        "surprise"
+    ],
+    "class_weights": {
+        "0": 0.5693699492240578,
+        "1": 0.4969725343320849,
+        "2": 2.0684593400883347,
+        "3": 1.2331939281288724,
+        "4": 1.3800485352747442,
+        "5": 4.705378250591017
+    },
+    "vectorizer_settings": {
+        "max_tokens": null,
+        "standardize": null,
+        "split": "whitespace",
+        "output_mode": "int",
+        "output_sequence_length": 41
+    },
+    "split_sizes": {
+        "train": 15923,
+        "validation": 1993,
+        "test": 2000
+    },
+    "versions": {
+        "tensorflow": "2.22.0",
+        "keras": "3.15.1",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "datasets": "5.2.0"
+    }
+}
