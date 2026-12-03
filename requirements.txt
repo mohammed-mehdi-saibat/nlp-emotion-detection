@@ -6,3 +6,7 @@ seaborn
 wordcloud
 ipykernel
 black[jupyter]
+tensorflow
+keras
+gensim
+scikit-learn
