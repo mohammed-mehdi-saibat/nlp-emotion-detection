@@ -1,12 +1,25 @@
-datasets
-pandas
-numpy
-matplotlib
-seaborn
-wordcloud
-ipykernel
-black[jupyter]
-tensorflow
-keras
-gensim
-scikit-learn
+# Data acquisition and processing
+datasets==5.2.0
+huggingface_hub==2.5.0
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+
+# Visualization
+matplotlib==3.11.2
+seaborn==0.13.2
+wordcloud==1.9.6
+
+# Deep learning
+tensorflow==2.22.0
+keras==3.15.1
+
+# Word embeddings
+gensim==4.4.0
+
+# Model evaluation
+scikit-learn==1.9.1
+
+# Development
+ipykernel==7.4.0
+black[jupyter]==26.10.1
