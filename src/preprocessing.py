@@ -446,7 +446,9 @@ def save_preprocessing_artifacts(
     train_tokens: list[list[str]],
     vectorizer: TextVectorization,
     label_names: list[str],
-    class_weights: dict[int, float]
+    class_weights: dict[int, float],
+    *,
+    split_strategy: str = "official",
 ) -> None:
     """Persist the shared preprocessing outputs."""
 
@@ -506,6 +508,7 @@ def save_preprocessing_artifacts(
     config = {
         "dataset": "dair-ai/emotion",
         "dataset_config": "split",
+        "split_strategy": split_strategy,
 
         "max_length": vectorizer_config[
             "output_sequence_length"
@@ -645,23 +648,21 @@ def load_preprocessing_artifacts(
         in config["class_weights"].items()
     }
 
-    if vocabulary[:2] != ["", "[UNK]"]:
-        raise ValueError("Invalid reserved vocabulary tokens.")
-
-    # Reconstruct the vectorizer without adapting again
-    vectorizer = TextVectorization(
-        **config["vectorizer_settings"],
-        vocabulary=vocabulary[2:]
-    )
-
-    if vectorizer.get_vocabulary() != vocabulary:
-        raise ValueError("Vocabulary restoration failed.")
-
     return {
         "config": config,
         "vocabulary": vocabulary,
-        "vectorizer": vectorizer,
+        "vectorizer": restore_vectorizer(config, vocabulary),
         "train_tokens": train_tokens,
         "class_weights": class_weights,
         **arrays
     }
+
+
+def restore_vectorizer(config, vocabulary):
+    """Reconstruct the fitted Keras vectorizer from its persisted vocabulary."""
+    if vocabulary[:2] != ["", "[UNK]"]:
+        raise ValueError("Invalid reserved vocabulary tokens.")
+    vectorizer = TextVectorization(**config["vectorizer_settings"], vocabulary=vocabulary[2:])
+    if vectorizer.get_vocabulary() != vocabulary:
+        raise ValueError("Vocabulary restoration failed.")
+    return vectorizer

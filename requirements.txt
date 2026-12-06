@@ -20,6 +20,9 @@ gensim==4.4.0
 # Model evaluation
 scikit-learn==1.9.1
 
+# Application
+streamlit==1.68.0
+
 # Development
 ipykernel==7.4.0
 black[jupyter]==26.10.1

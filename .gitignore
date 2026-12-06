@@ -22,6 +22,7 @@ artifacts/tokenizer/vocabulary.json
 # Generated model artifacts
 artifacts/models/*
 artifacts/embeddings/*
+artifacts/*.log
 
 # Local release archives
 preprocessing-release*.zip

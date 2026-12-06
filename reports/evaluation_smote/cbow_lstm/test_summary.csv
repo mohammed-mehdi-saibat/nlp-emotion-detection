@@ -1,0 +1,2 @@
+model,accuracy,macro_f1,weighted_f1,anger_recall,fear_recall,training_seconds,word2vec_seconds,epochs,parameters,model_bytes
+smote_cbow_lstm,0.905,0.8720013040969555,0.9069855591053924,0.9090909090909091,0.8526785714285714,407.0350840000028,13.241457900003297,6,1560530,6268132

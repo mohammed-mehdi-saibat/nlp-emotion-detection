@@ -44,7 +44,9 @@ def get_callbacks(config=None):
 def train_model(
     model_factory,
     data: dict,
-    config=None
+    config=None,
+    *,
+    training_view=None,
 ):
     """Build and train a fresh classifier."""
 
@@ -56,11 +58,12 @@ def train_model(
 
     model = model_factory()
 
-    compile_model(model, config)
+    fit_model = model if training_view is None else training_view(model)
+    compile_model(fit_model, config)
 
     start_time = time.perf_counter()
 
-    history = model.fit(
+    history = fit_model.fit(
         data["X_train"],
         data["y_train"],
 

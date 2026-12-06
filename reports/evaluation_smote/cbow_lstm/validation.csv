@@ -1,0 +1,2 @@
+model,macro_f1,critical_recall,selection_score
+smote_cbow_lstm,0.8972197106888807,0.8911336354516207,0.8941766730702507

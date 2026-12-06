@@ -1,4 +1,8 @@
+from argparse import ArgumentParser
 from pathlib import Path
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
 
 from src.data_loader import (
     fetch_dataset,
@@ -19,7 +23,29 @@ from src.preprocessing import (
 )
 
 
+def stratify_splits(splits, seed=42):
+    """Repartition the deduplicated corpus while keeping each split's size."""
+    sizes = {name: len(frame) for name, frame in splits.items()}
+    corpus = pd.concat(splits.values(), ignore_index=True)
+    train, holdout = train_test_split(
+        corpus, train_size=sizes["train"], stratify=corpus["label"], random_state=seed,
+    )
+    validation, test = train_test_split(
+        holdout, train_size=sizes["validation"], stratify=holdout["label"], random_state=seed,
+    )
+    return {
+        name: frame.reset_index(drop=True)
+        for name, frame in (("train", train), ("validation", validation), ("test", test))
+    }
+
+
 def main():
+    parser = ArgumentParser(description="Build the preprocessing release.")
+    parser.add_argument(
+        "--stratified", action="store_true",
+        help="Create new stratified splits instead of retaining the original benchmark splits.",
+    )
+    args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parent.parent
 
@@ -35,6 +61,8 @@ def main():
     }
 
     final_dataframes = prevent_data_leakage(cleaned)
+    if args.stratified:
+        final_dataframes = stratify_splits(final_dataframes)
 
     validation = validate_cleaned_splits(
         final_dataframes
@@ -83,7 +111,8 @@ def main():
         train_tokens=train_tokens,
         vectorizer=vectorizer,
         label_names=label_names,
-        class_weights=class_weights
+        class_weights=class_weights,
+        split_strategy="stratified_seed_42" if args.stratified else "official",
     )
 
     print("Preprocessing completed successfully.")
