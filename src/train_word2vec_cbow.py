@@ -10,6 +10,7 @@ import tensorflow as tf
 from src.embeddings import (
     build_embedding_matrix,
     build_pretrained_embedding,
+    get_embedding_coverage,
     train_word2vec,
 )
 from src.models import build_lstm, build_simple_rnn
@@ -43,9 +44,9 @@ def run_cbow_experiments(project_root, *, smoke=False):
     matrix = build_embedding_matrix(
         vocabulary, vectors, config["embedding_dim"], seed=config["seed"]
     )
-    covered = sum(word in vectors.wv for word in vocabulary[2:])
-    coverage = covered / (len(vocabulary) - 2)
-    print(f"CBOW coverage: {covered}/{len(vocabulary) - 2} ({coverage:.2%})")
+    covered, total = get_embedding_coverage(vocabulary, vectors)
+    coverage = covered / total if total else 0.0
+    print(f"CBOW coverage: {covered}/{total} ({coverage:.2%})")
 
     manifest = project_root / "artifacts" / "config" / "manifest.json"
     shared_metadata = {

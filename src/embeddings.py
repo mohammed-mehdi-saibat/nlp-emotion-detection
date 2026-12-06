@@ -37,6 +37,12 @@ def build_embedding_matrix(vocabulary, word2vec, embedding_dim, seed=42):
     return matrix
 
 
+def get_embedding_coverage(vocabulary, word2vec):
+    """Return the number of covered words and the total, excluding padding and OOV."""
+    words = vocabulary[2:]
+    return sum(word in word2vec.wv for word in words), len(words)
+
+
 def build_pretrained_embedding(matrix, trainable=True):
     """Create an independent Keras embedding initialized from the matrix."""
     return Embedding(
